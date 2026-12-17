@@ -57,7 +57,7 @@
     "clean": "rm -rf dist coverage"
   },
   "peerDependencies": {
-    "@theermite/morphic-engine": "^2.0.0-beta.14",
+    "@theermite/morphic-engine": "^2.0.0-beta.16",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

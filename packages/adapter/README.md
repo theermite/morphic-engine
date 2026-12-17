@@ -14,7 +14,7 @@ engine directly (it is framework-agnostic). See the [changelog](../../CHANGELOG.
 pnpm add @theermite/morphic-adapter @theermite/morphic-engine react react-dom
 ```
 
-Peer deps: `react ^19`, `react-dom ^19`, `@theermite/morphic-engine ^2.0.0-beta.14`.
+Peer deps: `react ^19`, `react-dom ^19`, `@theermite/morphic-engine ^2.0.0-beta.16`.
 
 ## Quick start (Next.js 16 App Router)
 
