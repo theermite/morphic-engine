@@ -5,7 +5,7 @@ Versions before `2.0.0-beta.5` were development snapshots of the rewrite; the hi
 of the first engine (`@shinkofa/morphic-engine` 1.x) is summarised in
 [`docs/Changelog-v1-v2.md`](docs/Changelog-v1-v2.md).
 
-## Unreleased (engine, adapter)
+## engine 2.0.0-beta.16 · adapter 2.0.0-beta.6 — prepared 2026-12-17, not yet published
 
 - **Fonts work at once**: the engine now loads Atkinson Hyperlegible and OpenDyslexic
   itself, on demand (when chosen, or when a stored choice is restored), as lazy chunks
@@ -21,6 +21,7 @@ of the first engine (`@shinkofa/morphic-engine` 1.x) is summarised in
   `motion.site`, `contrast.site`.
 - The font stack now reaches headings, buttons and form fields (not only `body`), and
   Comic Sans is no longer a fallback.
+- The adapter now requires engine `^2.0.0-beta.16` (it imports `loadMorphicFont` and sends the `site` choice): publish the engine first.
 - Behaviour change: with no stored choice, `morphicInit()` sets no font family any more
   (it used to force `system`). `setTheme`, `setMotion`, `setContrast`, `setFontFamily`
   may return `'site'`.
