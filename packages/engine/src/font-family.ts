@@ -14,10 +14,10 @@
  *     font-family — unlike theme/motion, there is no `prefers-font-family`).
  *
  * Architecture note :
- *   The engine exposes only the CSS var + data attribute. The host site is
- *   responsible for declaring `@font-face` rules (OpenDyslexic SIL OFL,
- *   Atkinson Hyperlegible SIL OFL-1.1) and CSS that maps the data attribute
- *   to the actual font stack. The engine ships zero font binaries.
+ *   The engine sets the CSS var + data attribute, and loads the Atkinson
+ *   Hyperlegible and OpenDyslexic files itself on demand (`font-loader.ts`, SIL
+ *   OFL 1.1): a host declares no `@font-face`. `morphic-base.css` maps the data
+ *   attribute to the font stack. `site` sets nothing: the host keeps its own font.
  *
  * Defensive contracts :
  *   - Unknown / null / undefined input throws (poka-yoke via closed enum).
@@ -25,7 +25,9 @@
  *   - Other axes in storage are preserved.
  */
 
+import { loadMorphicFont } from './font-loader.js';
 import { MORPHIC_STORAGE_KEY } from './init.js';
+import { releaseAxis, SITE_DEFAULT, type SiteDefault } from './site-default.js';
 import { safeStorage } from './storage-access.js';
 import { getTarget } from './target.js';
 import { FONT_FAMILIES } from './tokens-values.js';
@@ -34,8 +36,8 @@ import { FONT_FAMILIES } from './tokens-values.js';
 // Types
 // ---------------------------------------------------------------------------
 
-/** Extended font-family values including 'auto'. */
-const VALID_FONT_FAMILIES_WITH_AUTO = [...FONT_FAMILIES, 'auto'] as const;
+/** Extended font-family values including 'auto' and « Défaut du site ». */
+const VALID_FONT_FAMILIES_WITH_AUTO = [...FONT_FAMILIES, 'auto', SITE_DEFAULT] as const;
 
 /** User-facing font-family value (may include 'auto'). */
 export type FontFamilyChoice = (typeof VALID_FONT_FAMILIES_WITH_AUTO)[number];
@@ -79,19 +81,25 @@ export function resolveAutoFontFamily(): ResolvedFontFamily {
  *
  * @throws {TypeError} when `family` is not in the closed enum.
  */
-export function setFontFamily(family: FontFamilyChoice): ResolvedFontFamily {
+export function setFontFamily(family: FontFamilyChoice): ResolvedFontFamily | SiteDefault {
   if (!isValidFontFamilyChoice(family)) {
     throw new TypeError(
       `setFontFamily: invalid font-family value. Expected one of ${VALID_FONT_FAMILIES_WITH_AUTO.join(', ')}, got ${String(family)}.`,
     );
   }
 
-  const resolved: ResolvedFontFamily = family === 'auto' ? resolveAutoFontFamily() : family;
+  const resolved: ResolvedFontFamily | SiteDefault =
+    family === 'auto' ? resolveAutoFontFamily() : family;
 
   // Target defaults to `document.documentElement` (see `target.ts`).
   const root = getTarget();
-  root.style.setProperty('--morphic-font-family', resolved);
-  root.setAttribute('data-morphic-font-family', resolved);
+  if (resolved === SITE_DEFAULT) {
+    releaseAxis('font-family', root);
+  } else {
+    root.style.setProperty('--morphic-font-family', resolved);
+    root.setAttribute('data-morphic-font-family', resolved);
+    void loadMorphicFont(resolved);
+  }
 
   try {
     let existing: Record<string, unknown> = {};

@@ -128,6 +128,7 @@ export {
   resolveAutoFontFamily,
   setFontFamily,
 } from './font-family.js';
+export { loadMorphicFont } from './font-loader.js';
 export {
   HUMAN_DESIGN_PROFILES,
   type HumanDesignHints,
@@ -304,6 +305,7 @@ export {
   type RecoveryProfile,
   syncRecoveryMarker,
 } from './recovery-mode.js';
+export { SITE_DEFAULT, type SiteDefault } from './site-default.js';
 export {
   __resetSyncStateForTests,
   applySyncUpdate,

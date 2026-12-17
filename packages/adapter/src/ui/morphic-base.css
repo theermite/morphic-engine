@@ -7,9 +7,11 @@
  * is what makes them visible. Import it once in any host so <MorphicButton>
  * actually adapts the page — no per-site re-implementation.
  *
- * Fonts: the host is responsible for loading the Atkinson Hyperlegible and
- * OpenDyslexic font files (e.g. via @fontsource). This file only references
- * the family names.
+ * Fonts: Atkinson Hyperlegible and OpenDyslexic are loaded by the engine itself,
+ * on demand, when a person picks them (or when a stored choice is restored). A
+ * host needs no @font-face. This file only maps the choice to a font stack.
+ * « Défaut du site » sets no attribute, so no rule below applies and the site
+ * keeps its own font.
  *
  * Caveat (theme/contrast filters): a CSS `filter` on <body> creates a stacking
  * context that breaks `position: fixed` descendants. Hosts with a fixed navbar
@@ -32,21 +34,67 @@ html[data-morphic-font-size="xl"] {
 }
 
 /* ── Font family ─────────────────────────────────────────────────────── */
-html[data-morphic-font-family="system"] body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* No attribute = « Défaut du site »: none of these rules applies. The stack is
+   applied to the body AND to the usual text elements: a site that sets its own
+   font-family on headings, buttons or form fields would otherwise keep it, and the
+   choice would look half-applied. Icon fonts (<i>, <span>, <svg>) are left alone. */
+html[data-morphic-font-family="system"] {
+  --morphic-font-stack: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-html[data-morphic-font-family="serif"] body {
-  font-family: Georgia, "Times New Roman", Times, serif;
+html[data-morphic-font-family="serif"] {
+  --morphic-font-stack: Georgia, "Times New Roman", Times, serif;
 }
-html[data-morphic-font-family="atkinson"] body {
-  font-family: "Atkinson Hyperlegible", Verdana, sans-serif;
+html[data-morphic-font-family="atkinson"] {
+  --morphic-font-stack: "Atkinson Hyperlegible", Verdana, sans-serif;
 }
-html[data-morphic-font-family="dyslexic"] body {
-  font-family: "OpenDyslexic", "Comic Sans MS", Verdana, sans-serif;
+html[data-morphic-font-family="dyslexic"] {
+  --morphic-font-stack: "OpenDyslexic", Verdana, sans-serif;
+}
+html[data-morphic-font-family] body,
+html[data-morphic-font-family]
+  body
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    li,
+    dt,
+    dd,
+    a,
+    label,
+    legend,
+    summary,
+    blockquote,
+    figcaption,
+    td,
+    th,
+    button,
+    input,
+    select,
+    textarea
+  ):where(
+    :not(
+      [class*="icon" i],
+      [class*="fa-"],
+      .fa,
+      .fas,
+      .far,
+      .fab,
+      .fal,
+      [class*="material-symbols"]
+    )
+  ) {
+  font-family: var(--morphic-font-stack);
 }
 /* Always keep code/pre monospace regardless of the chosen family. */
 html[data-morphic-font-family] body pre,
-html[data-morphic-font-family] body code {
+html[data-morphic-font-family] body code,
+html[data-morphic-font-family] body pre :where(*),
+html[data-morphic-font-family] body code :where(*) {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 

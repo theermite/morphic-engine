@@ -32,6 +32,8 @@ import { morphicInit, setTheme, setFontSize, setMotion } from '@theermite/morphi
 morphicInit();            // applies the visitor's saved preferences to <html>
 setTheme('sepia');        // data-morphic-theme="sepia"
 setFontSize('lg');        // data-morphic-font-size="lg"
+setFontFamily('dyslexic'); // loads OpenDyslexic itself, no @font-face needed
+setFontFamily('site');     // « site default »: the module imposes nothing
 setMotion('reduced');     // data-morphic-motion="reduced"
 ```
 
@@ -73,3 +75,7 @@ Dual licensed: **AGPL-3.0-or-later OR MPL-2.0**, at your option. See [LICENSE](.
 
 An application to the [NLnet Foundation](https://nlnet.nl)'s NGI Zero Commons Fund has
 been submitted for this project.
+
+## Third-party fonts
+
+Atkinson Hyperlegible (Braille Institute) and OpenDyslexic (Abbie Gonzalez) are embedded as lazy-loaded woff2 files, both under the SIL Open Font License 1.1. The licence texts ship in `fonts-licenses/`. `scripts/build-fonts.mjs` regenerates the files from `@fontsource`.

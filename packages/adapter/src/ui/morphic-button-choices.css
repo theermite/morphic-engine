@@ -148,6 +148,11 @@
   border-radius: 50%;
 }
 
+.morphic-mb .morphic-mb-swatch--site {
+  /* « Défaut du site »: an empty, dashed disc — the module paints nothing. */
+  background: transparent;
+  border-style: dashed;
+}
 .morphic-mb .morphic-mb-swatch--dark {
   background: #1a1d23;
 }

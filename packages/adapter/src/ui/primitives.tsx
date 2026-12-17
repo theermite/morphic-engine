@@ -17,6 +17,8 @@ export function Chip(props: {
   label: string;
   active: boolean;
   onClick: () => void;
+  /** Fired when the person is about to choose it (pointer or keyboard focus): lets a choice warm up what it needs. */
+  onIntent?: () => void;
   children?: ReactNode;
   style?: CSSProperties;
 }) {
@@ -29,6 +31,8 @@ export function Chip(props: {
       aria-label={visual ? props.label : undefined}
       style={props.style}
       onClick={props.onClick}
+      onPointerEnter={props.onIntent}
+      onFocus={props.onIntent}
     >
       {props.active && (
         <span className="morphic-mb-check">

@@ -91,12 +91,20 @@ export interface MorphicButtonLabels {
     recoveryMode: string;
     pomodoro: string;
   };
-  fontFamily: { system: string; serif: string; atkinson: string; dyslexic: string };
+  /** `site` = « Défaut du site »: the module imposes nothing and the host site keeps its own rendering. */
+  fontFamily: { site: string; system: string; serif: string; atkinson: string; dyslexic: string };
   fontSize: { sm: string; md: string; lg: string; xl: string };
-  theme: { dark: string; light: string; auto: string; sepia: string; highContrast: string };
-  motion: { full: string; reduced: string; none: string };
+  theme: {
+    site: string;
+    dark: string;
+    light: string;
+    auto: string;
+    sepia: string;
+    highContrast: string;
+  };
+  motion: { site: string; full: string; reduced: string; none: string };
   density: { compact: string; comfortable: string; spacious: string };
-  contrast: { noPreference: string; more: string; less: string };
+  contrast: { site: string; noPreference: string; more: string; less: string };
   readingFocus: { off: string; low: string; medium: string; high: string };
   readingGuide: { off: string; line: string; mask: string };
   readingRuler: { off: string; on: string };

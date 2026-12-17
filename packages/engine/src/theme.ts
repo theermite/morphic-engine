@@ -21,6 +21,7 @@
  */
 
 import { MORPHIC_STORAGE_KEY, VALID_THEMES } from './init.js';
+import { releaseAxis, SITE_DEFAULT, type SiteDefault } from './site-default.js';
 import { safeStorage } from './storage-access.js';
 import { getTarget } from './target.js';
 
@@ -29,17 +30,20 @@ import { getTarget } from './target.js';
 // ---------------------------------------------------------------------------
 
 /** User-facing theme value (may include 'auto'). */
-export type ThemeChoice = (typeof VALID_THEMES)[number];
+export type ThemeChoice = (typeof VALID_THEMES)[number] | SiteDefault;
 
 /** Concrete theme actually applied to the DOM (no 'auto'). */
-export type ResolvedTheme = Exclude<ThemeChoice, 'auto'>;
+export type ResolvedTheme = Exclude<(typeof VALID_THEMES)[number], 'auto'>;
 
 // ---------------------------------------------------------------------------
 // Validation (closed enum — poka-yoke)
 // ---------------------------------------------------------------------------
 
 function isValidThemeChoice(value: unknown): value is ThemeChoice {
-  return typeof value === 'string' && (VALID_THEMES as readonly string[]).includes(value);
+  return (
+    typeof value === 'string' &&
+    (value === SITE_DEFAULT || (VALID_THEMES as readonly string[]).includes(value))
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -72,20 +76,24 @@ export function resolveAutoTheme(): ResolvedTheme {
  *
  * @throws {TypeError} when `theme` is not in the closed enum.
  */
-export function setTheme(theme: ThemeChoice): ResolvedTheme {
+export function setTheme(theme: ThemeChoice): ResolvedTheme | SiteDefault {
   if (!isValidThemeChoice(theme)) {
     throw new TypeError(
-      `setTheme: invalid theme value. Expected one of ${VALID_THEMES.join(', ')}, got ${String(theme)}.`,
+      `setTheme: invalid theme value. Expected one of ${[...VALID_THEMES, SITE_DEFAULT].join(', ')}, got ${String(theme)}.`,
     );
   }
 
-  const resolved: ResolvedTheme = theme === 'auto' ? resolveAutoTheme() : theme;
+  const resolved: ResolvedTheme | SiteDefault = theme === 'auto' ? resolveAutoTheme() : theme;
 
   // Apply to DOM first — this MUST succeed even if storage fails.
   // Target defaults to `document.documentElement` (see `target.ts`).
   const root = getTarget();
-  root.setAttribute('data-morphic-theme', resolved);
-  root.style.setProperty('--morphic-theme', resolved);
+  if (resolved === SITE_DEFAULT) {
+    releaseAxis('theme', root);
+  } else {
+    root.setAttribute('data-morphic-theme', resolved);
+    root.style.setProperty('--morphic-theme', resolved);
+  }
 
   // Persist the USER choice (not the resolved value), preserving other axes.
   try {

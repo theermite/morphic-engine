@@ -13,7 +13,7 @@
  * Self-styled (see morphic-button.css), zero host-framework coupling.
  */
 
-import { getPomodoroState, stopPomodoro } from '@theermite/morphic-engine';
+import { getPomodoroState, loadMorphicFont, stopPomodoro } from '@theermite/morphic-engine';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   useMorphicContrast,
@@ -124,11 +124,12 @@ export function MorphicButton(props: MorphicButtonProps): React.JSX.Element {
 
   const handleReset = useCallback(() => {
     setTheme('auto');
-    setFontFamily('system');
+    setFontFamily('site');
     setFontSize('md');
-    setMotion('full');
+    // `auto`, not `full`: a reset must not undo the system's « reduce animations ».
+    setMotion('auto');
     setDensity('comfortable');
-    setContrast('no-preference');
+    setContrast('auto');
     handleRf(null);
     handleBand(null);
     handleRuler(false);
@@ -175,6 +176,9 @@ export function MorphicButton(props: MorphicButtonProps): React.JSX.Element {
   // default as selected: a bar with nothing selected reads as broken.
   const shown = <T extends string>(value: T | null, def: T): T =>
     value === null || (value === 'auto' && def !== 'auto') ? def : value;
+
+  // Nothing chosen = the site's own font; `auto` (stored by older versions) = the system font.
+  const shownFont = fontFamily === null ? 'site' : fontFamily === 'auto' ? 'system' : fontFamily;
 
   const changes = describeChanges(
     {
@@ -253,22 +257,24 @@ export function MorphicButton(props: MorphicButtonProps): React.JSX.Element {
               <Category {...categoryProps('view')}>
                 {has('theme') && (
                   <Row label={t.rows.theme} variant="tiles">
-                    {(['dark', 'light', 'auto', 'sepia', 'high-contrast'] as const).map((v) => (
-                      <Chip
-                        key={v}
-                        label={themeLabel(t, v)}
-                        active={shown(theme, 'auto') === v}
-                        onClick={() => setTheme(v)}
-                      >
-                        <span className={`morphic-mb-swatch morphic-mb-swatch--${v}`} />
-                        <span>{themeLabel(t, v)}</span>
-                      </Chip>
-                    ))}
+                    {(['site', 'dark', 'light', 'auto', 'sepia', 'high-contrast'] as const).map(
+                      (v) => (
+                        <Chip
+                          key={v}
+                          label={themeLabel(t, v)}
+                          active={shown(theme, 'auto') === v}
+                          onClick={() => setTheme(v)}
+                        >
+                          <span className={`morphic-mb-swatch morphic-mb-swatch--${v}`} />
+                          <span>{themeLabel(t, v)}</span>
+                        </Chip>
+                      ),
+                    )}
                   </Row>
                 )}
                 {has('contrast') && (
                   <Row label={t.rows.contrast}>
-                    {(['no-preference', 'more', 'less'] as const).map((v) => (
+                    {(['site', 'no-preference', 'more', 'less'] as const).map((v) => (
                       <Chip
                         key={v}
                         label={contrastLabel(t, v)}
@@ -280,7 +286,7 @@ export function MorphicButton(props: MorphicButtonProps): React.JSX.Element {
                 )}
                 {has('motion') && (
                   <Row label={t.rows.motion}>
-                    {(['full', 'reduced', 'none'] as const).map((v) => (
+                    {(['site', 'full', 'reduced', 'none'] as const).map((v) => (
                       <Chip
                         key={v}
                         label={t.motion[v]}
@@ -314,13 +320,14 @@ export function MorphicButton(props: MorphicButtonProps): React.JSX.Element {
               <Category {...categoryProps('text')}>
                 {has('fontFamily') && (
                   <Row label={t.rows.font}>
-                    {(['system', 'serif', 'atkinson', 'dyslexic'] as const).map((v) => (
+                    {(['site', 'system', 'serif', 'atkinson', 'dyslexic'] as const).map((v) => (
                       <Chip
                         key={v}
                         label={t.fontFamily[v]}
-                        active={shown(fontFamily, 'system') === v}
+                        active={shownFont === v}
                         onClick={() => setFontFamily(v)}
-                        style={{ fontFamily: FONT_STACKS[v] }}
+                        onIntent={() => void loadMorphicFont(v)}
+                        style={v === 'site' ? undefined : { fontFamily: FONT_STACKS[v] }}
                       />
                     ))}
                   </Row>

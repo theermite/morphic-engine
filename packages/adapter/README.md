@@ -109,7 +109,7 @@ Props, all optional:
 
 | Prop | Purpose |
 |---|---|
-| `labels` | Override any subset of the French default texts (i18n). Nested groups merge key by key. |
+| `labels` | Override any subset of the French default texts (i18n). Nested groups merge key by key. New keys for the « site default » choice: `fontFamily.site`, `theme.site`, `motion.site`, `contrast.site` — FR `Défaut du site`, EN `Site default`, ES `Predeterminado del sitio`. |
 | `axes` | Restrict which settings are shown. |
 | `className`, `style` | Extra class or inline style on the root, e.g. to set the theming variables. |
 

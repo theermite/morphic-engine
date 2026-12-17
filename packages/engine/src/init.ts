@@ -1,3 +1,5 @@
+import { loadMorphicFont } from './font-loader.js';
+import { SITE_DEFAULT } from './site-default.js';
 import { safeStorage } from './storage-access.js';
 /**
  * `morphicInit()` — Synchronous head-read for zero-flash adaptation.
@@ -189,21 +191,30 @@ export function morphicInit(): void {
   const root = document.documentElement;
 
   // --- Theme ---
-  const theme: Theme = prefs !== null && isValidTheme(prefs.theme) ? prefs.theme : readMediaTheme();
-  root.style.setProperty('--morphic-theme', theme);
-  root.setAttribute('data-morphic-theme', theme);
+  // `site` = « Défaut du site »: the person asked the module to impose nothing here.
+  // Never chosen = follow the system (safety: reduced motion / contrast can be a health need).
+  if (prefs?.theme !== SITE_DEFAULT) {
+    const theme: Theme =
+      prefs !== null && isValidTheme(prefs.theme) ? prefs.theme : readMediaTheme();
+    root.style.setProperty('--morphic-theme', theme);
+    root.setAttribute('data-morphic-theme', theme);
+  }
 
   // --- Motion ---
-  const motion: Motion =
-    prefs !== null && isValidMotion(prefs.motion) ? prefs.motion : readMediaMotion();
-  root.style.setProperty('--morphic-motion', motion);
-  root.setAttribute('data-morphic-motion', motion);
+  if (prefs?.motion !== SITE_DEFAULT) {
+    const motion: Motion =
+      prefs !== null && isValidMotion(prefs.motion) ? prefs.motion : readMediaMotion();
+    root.style.setProperty('--morphic-motion', motion);
+    root.setAttribute('data-morphic-motion', motion);
+  }
 
   // --- Contrast ---
-  const contrast: Contrast =
-    prefs !== null && isValidContrast(prefs.contrast) ? prefs.contrast : readMediaContrast();
-  root.style.setProperty('--morphic-contrast', contrast);
-  root.setAttribute('data-morphic-contrast', contrast);
+  if (prefs?.contrast !== SITE_DEFAULT) {
+    const contrast: Contrast =
+      prefs !== null && isValidContrast(prefs.contrast) ? prefs.contrast : readMediaContrast();
+    root.style.setProperty('--morphic-contrast', contrast);
+    root.setAttribute('data-morphic-contrast', contrast);
+  }
 
   // --- Font Size ---
   const fontSize: FontSize =
@@ -212,11 +223,15 @@ export function morphicInit(): void {
   root.setAttribute('data-morphic-font-size', fontSize);
 
   // --- Font Family ---
-  // No `prefers-font-family` media query exists. Default to 'system'.
-  const fontFamily: FontFamily =
-    prefs !== null && isValidFontFamily(prefs.fontFamily) ? prefs.fontFamily : 'system';
-  root.style.setProperty('--morphic-font-family', fontFamily);
-  root.setAttribute('data-morphic-font-family', fontFamily);
+  // No `prefers-font-family` media query exists, and nothing chosen means the site
+  // keeps its own font: the module sets a family only after an explicit choice
+  // (`site` and `auto` included — `auto` means the system UI font).
+  const storedFont = prefs?.fontFamily === 'auto' ? 'system' : prefs?.fontFamily;
+  if (isValidFontFamily(storedFont)) {
+    root.style.setProperty('--morphic-font-family', storedFont);
+    root.setAttribute('data-morphic-font-family', storedFont);
+    void loadMorphicFont(storedFont);
+  }
 
   // --- Density ---
   // No `prefers-density` media query exists. Default to 'comfortable'.

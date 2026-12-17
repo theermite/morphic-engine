@@ -28,6 +28,7 @@
  */
 
 import { MORPHIC_STORAGE_KEY, VALID_MOTIONS } from './init.js';
+import { releaseAxis, SITE_DEFAULT, type SiteDefault } from './site-default.js';
 import { safeStorage } from './storage-access.js';
 import { getTarget } from './target.js';
 
@@ -36,7 +37,7 @@ import { getTarget } from './target.js';
 // ---------------------------------------------------------------------------
 
 /** Extended motion values including 'auto' (user can choose to follow OS). */
-const VALID_MOTIONS_WITH_AUTO = [...VALID_MOTIONS, 'auto'] as const;
+const VALID_MOTIONS_WITH_AUTO = [...VALID_MOTIONS, 'auto', SITE_DEFAULT] as const;
 
 /** User-facing motion value (may include 'auto'). */
 export type MotionChoice = (typeof VALID_MOTIONS_WITH_AUTO)[number];
@@ -84,14 +85,14 @@ export function resolveAutoMotion(): ResolvedMotion {
  *
  * @throws {TypeError} when `motion` is not in the closed enum.
  */
-export function setMotion(motion: MotionChoice): ResolvedMotion {
+export function setMotion(motion: MotionChoice): ResolvedMotion | SiteDefault {
   if (!isValidMotionChoice(motion)) {
     throw new TypeError(
       `setMotion: invalid motion value. Expected one of ${VALID_MOTIONS_WITH_AUTO.join(', ')}, got ${String(motion)}.`,
     );
   }
 
-  const resolved: ResolvedMotion = motion === 'auto' ? resolveAutoMotion() : motion;
+  const resolved: ResolvedMotion | SiteDefault = motion === 'auto' ? resolveAutoMotion() : motion;
 
   // Apply to DOM first — this MUST succeed even if storage fails.
   // Write BOTH the CSS var (legacy) AND the data attribute (selector cascade).
@@ -99,8 +100,12 @@ export function setMotion(motion: MotionChoice): ResolvedMotion {
   // `data-morphic-motion` attribute is required for consumer stylesheets.
   // Target defaults to `document.documentElement` (see `target.ts`).
   const root = getTarget();
-  root.style.setProperty('--morphic-motion', resolved);
-  root.setAttribute('data-morphic-motion', resolved);
+  if (resolved === SITE_DEFAULT) {
+    releaseAxis('motion', root);
+  } else {
+    root.style.setProperty('--morphic-motion', resolved);
+    root.setAttribute('data-morphic-motion', resolved);
+  }
 
   // Persist the USER choice (not the resolved value), preserving other axes.
   try {

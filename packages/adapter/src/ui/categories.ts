@@ -34,7 +34,7 @@ export const FONT_STACKS = {
   system: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   serif: 'Georgia, "Times New Roman", Times, serif',
   atkinson: '"Atkinson Hyperlegible", Verdana, sans-serif',
-  dyslexic: '"OpenDyslexic", "Comic Sans MS", Verdana, sans-serif',
+  dyslexic: '"OpenDyslexic", Verdana, sans-serif',
 } as const;
 
 export function themeLabel(t: MorphicButtonLabels, v: ThemeChoice): string {
@@ -44,6 +44,7 @@ export function themeLabel(t: MorphicButtonLabels, v: ThemeChoice): string {
 /** `custom` is only set programmatically and has no label: it shows as itself. */
 export function contrastLabel(t: MorphicButtonLabels, v: ContrastChoice): string {
   if (v === 'no-preference' || v === 'auto') return t.contrast.noPreference;
+  if (v === 'site') return t.contrast.site;
   return v === 'custom' ? v : t.contrast[v];
 }
 
@@ -93,8 +94,10 @@ export function describeChanges(
   if (has('contrast') && differs(v.contrast, 'no-preference'))
     out.view.push(pair(t.rows.contrast, contrastLabel(t, v.contrast)));
 
-  if (has('fontFamily') && differs(v.fontFamily, 'system'))
-    out.text.push(pair(t.rows.font, t.fontFamily[v.fontFamily]));
+  // An older stored `auto` means the system font: shown as « Système ».
+  const font = v.fontFamily === 'auto' ? 'system' : v.fontFamily;
+  if (has('fontFamily') && differs(font, 'site'))
+    out.text.push(pair(t.rows.font, t.fontFamily[font]));
   if (has('fontSize') && differs(v.fontSize, 'md'))
     out.text.push(pair(t.rows.size, t.fontSize[v.fontSize]));
   if (has('density') && differs(v.density, 'comfortable'))

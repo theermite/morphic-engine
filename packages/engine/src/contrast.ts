@@ -19,6 +19,7 @@
  */
 
 import { MORPHIC_STORAGE_KEY } from './init.js';
+import { releaseAxis, SITE_DEFAULT, type SiteDefault } from './site-default.js';
 import { safeStorage } from './storage-access.js';
 import { getTarget } from './target.js';
 import { CONTRASTS } from './tokens-values.js';
@@ -28,7 +29,7 @@ import { CONTRASTS } from './tokens-values.js';
 // ---------------------------------------------------------------------------
 
 /** Extended contrast values including 'auto'. */
-const VALID_CONTRASTS_WITH_AUTO = [...CONTRASTS, 'auto'] as const;
+const VALID_CONTRASTS_WITH_AUTO = [...CONTRASTS, 'auto', SITE_DEFAULT] as const;
 
 /** User-facing contrast value (may include 'auto'). */
 export type ContrastChoice = (typeof VALID_CONTRASTS_WITH_AUTO)[number];
@@ -70,22 +71,27 @@ export function resolveAutoContrast(): ResolvedContrast {
  *
  * @throws {TypeError} when `contrast` is not in the closed enum.
  */
-export function setContrast(contrast: ContrastChoice): ResolvedContrast {
+export function setContrast(contrast: ContrastChoice): ResolvedContrast | SiteDefault {
   if (!isValidContrastChoice(contrast)) {
     throw new TypeError(
       `setContrast: invalid contrast value. Expected one of ${VALID_CONTRASTS_WITH_AUTO.join(', ')}, got ${String(contrast)}.`,
     );
   }
 
-  const resolved: ResolvedContrast = contrast === 'auto' ? resolveAutoContrast() : contrast;
+  const resolved: ResolvedContrast | SiteDefault =
+    contrast === 'auto' ? resolveAutoContrast() : contrast;
 
   // Write BOTH the CSS var (legacy) AND the data attribute (selector cascade).
   // CSS attribute selectors cannot target custom properties, so the
   // `data-morphic-contrast` attribute is required for consumer stylesheets.
   // Target defaults to `document.documentElement` (see `target.ts`).
   const root = getTarget();
-  root.style.setProperty('--morphic-contrast', resolved);
-  root.setAttribute('data-morphic-contrast', resolved);
+  if (resolved === SITE_DEFAULT) {
+    releaseAxis('contrast', root);
+  } else {
+    root.style.setProperty('--morphic-contrast', resolved);
+    root.setAttribute('data-morphic-contrast', resolved);
+  }
 
   try {
     let existing: Record<string, unknown> = {};

@@ -37,8 +37,9 @@ export const FONT_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
  * - `atkinson` : Atkinson Hyperlegible (Braille Institute — universal legibility)
  * - `dyslexic` : OpenDyslexic (dyslexia-friendly with weighted bottoms)
  *
- * The engine ships zero font binaries; the host site declares the @font-face
- * rules and CSS mapping `data-morphic-font-family` to the actual stack.
+ * The engine loads the Atkinson and OpenDyslexic files itself (font-loader.ts);
+ * `morphic-base.css` maps `data-morphic-font-family` to the actual stack.
+ * « Défaut du site » (`site`) is a separate choice, see site-default.ts.
  */
 export const FONT_FAMILIES = ['system', 'serif', 'atkinson', 'dyslexic'] as const;
 

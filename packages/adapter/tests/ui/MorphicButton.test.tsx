@@ -350,7 +350,8 @@ describe('MorphicButton — reset', () => {
     // setTheme('auto') stores the 'auto' CHOICE but applies the RESOLVED theme
     // (light/dark) to the DOM — assert the persisted choice, not the attribute.
     expect(JSON.parse(localStorage.getItem('morphic-prefs') ?? '{}').theme).toBe('auto');
-    expect(root().getAttribute('data-morphic-font-family')).toBe('system');
+    // « Réinitialiser » gives the font back to the site (nothing imposed).
+    expect(root().getAttribute('data-morphic-font-family')).toBeNull();
     expect(root().style.getPropertyValue('--morphic-font-size')).toBe('md');
     expect(root().style.getPropertyValue('--morphic-motion')).toBe('full');
     expect(root().style.getPropertyValue('--morphic-density')).toBe('comfortable');
@@ -670,10 +671,12 @@ describe('MorphicButton — the engine never rewrites the panel (found 2026-10-1
 });
 
 describe('MorphicButton — a never-chosen setting shows its default as selected', () => {
-  it('marks Auto, Complète, Système, M, Confort and Défaut for a fresh visitor', () => {
+  it('marks Auto, Complète, Défaut du site (font), M, Confort and Défaut for a fresh visitor', () => {
     renderButton();
     openModal();
-    for (const name of ['Auto', 'Complète', 'Système', 'M', 'Confort', 'Défaut']) {
+    // « Défaut du site » appears on the font row; « Système » no longer is the default.
+    expect(screen.getAllByRole('button', { name: 'Défaut du site' }).length).toBeGreaterThan(0);
+    for (const name of ['Auto', 'Complète', 'M', 'Confort', 'Défaut']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
     }
   });
@@ -718,5 +721,149 @@ describe('MorphicButton — the pomodoro is visible while it runs (Jay 2026-10-1
     });
     const strip = document.querySelector<HTMLElement>('[data-morphic-pomodoro-strip]');
     expect(strip?.style.height).toBe('9px');
+  });
+});
+
+describe('MorphicButton — « Défaut du site » (Jay 2026-12-17)', () => {
+  const pressed = (name: string, row: string) => {
+    const group = screen.getByText(row).closest('.morphic-mb-row') as HTMLElement;
+    const chip = Array.from(group.querySelectorAll('button')).find(
+      (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+    );
+    return chip as HTMLButtonElement;
+  };
+
+  it('the font row offers Défaut du site, Système, Serif, Atkinson, OpenDyslexic — in that order', () => {
+    renderButton();
+    openModal();
+    const group = screen.getByText('Police').closest('.morphic-mb-row') as HTMLElement;
+    expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+      'Défaut du site',
+      'Système',
+      'Serif',
+      'Atkinson',
+      'OpenDyslexic',
+    ]);
+  });
+
+  it('a fresh visitor has the site font: no family imposed, « Défaut du site » selected', () => {
+    renderButton();
+    openModal();
+    expect(pressed('Défaut du site', 'Police')).toHaveAttribute('aria-pressed', 'true');
+    expect(root().getAttribute('data-morphic-font-family')).toBeNull();
+  });
+
+  it('« Système » still means the system font, and is not pressed for a fresh visitor', () => {
+    renderButton();
+    openModal();
+    act(() => {
+      fireEvent.click(pressed('Système', 'Police'));
+    });
+    expect(root().getAttribute('data-morphic-font-family')).toBe('system');
+    expect(pressed('Système', 'Police')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('back to « Défaut du site » releases the font, and the choice is remembered', () => {
+    renderButton();
+    openModal();
+    act(() => {
+      fireEvent.click(pressed('OpenDyslexic', 'Police'));
+    });
+    expect(root().getAttribute('data-morphic-font-family')).toBe('dyslexic');
+    act(() => {
+      fireEvent.click(pressed('Défaut du site', 'Police'));
+    });
+    expect(root().getAttribute('data-morphic-font-family')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('morphic-prefs') ?? '{}').fontFamily).toBe('site');
+  });
+
+  it.each([
+    ['Thème', 'theme'],
+    ['Animation', 'motion'],
+    ['Contraste', 'contrast'],
+  ] as const)('%s offers Défaut du site, which removes the module’s attribute', (row, axis) => {
+    renderButton();
+    openModal();
+    const chip = pressed('Défaut du site', row);
+    expect(chip).toBeDefined();
+    act(() => {
+      fireEvent.click(
+        pressed(row === 'Thème' ? 'Sombre' : row === 'Animation' ? 'Aucune' : 'Élevé', row),
+      );
+    });
+    expect(root().getAttribute(`data-morphic-${axis}`)).not.toBeNull();
+    act(() => {
+      fireEvent.click(chip);
+    });
+    expect(root().getAttribute(`data-morphic-${axis}`)).toBeNull();
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(JSON.parse(localStorage.getItem('morphic-prefs') ?? '{}')[axis]).toBe('site');
+  });
+
+  it('the size and density rows have no « Défaut du site » (no system choice there)', () => {
+    renderButton();
+    openModal();
+    expect(screen.getByText('Taille').closest('.morphic-mb-row')?.textContent).not.toContain(
+      'site',
+    );
+    expect(screen.getByText('Densité').closest('.morphic-mb-row')?.textContent).not.toContain(
+      'site',
+    );
+  });
+
+  it('labels can be translated through the labels prop (EN and ES)', () => {
+    renderButton({
+      labels: {
+        fontFamily: { site: 'Site default' },
+        theme: { site: 'Defecto del sitio' },
+      },
+    });
+    openModal();
+    expect(screen.getAllByRole('button', { name: 'Site default' }).length).toBe(1);
+    expect(screen.getAllByRole('button', { name: 'Defecto del sitio' }).length).toBe(1);
+  });
+
+  it('a stored « site » choice is found again after a reload', () => {
+    localStorage.setItem('morphic-prefs', JSON.stringify({ fontFamily: 'site' }));
+    renderButton();
+    openModal();
+    expect(pressed('Défaut du site', 'Police')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('MorphicButton — « Réinitialiser » keeps following the system (review 2026-12-17)', () => {
+  it('does not force full animation on someone whose system asks for reduced motion', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('prefers-reduced-motion: reduce'),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderButton();
+      openModal();
+      act(() => {
+        fireEvent.click(screen.getByRole('button', { name: /réinitialiser/i }));
+      });
+      expect(root().getAttribute('data-morphic-motion')).toBe('reduced');
+      expect(JSON.parse(localStorage.getItem('morphic-prefs') ?? '{}').motion).toBe('auto');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('an older stored font `auto` is shown as Système and summarised as such', () => {
+    localStorage.setItem('morphic-prefs', JSON.stringify({ fontFamily: 'auto' }));
+    renderButton();
+    openModal();
+    const group = screen.getByText('Police').closest('.morphic-mb-row') as HTMLElement;
+    const sys = Array.from(group.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Système',
+    );
+    expect(sys).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Texte' })).toHaveAccessibleDescription(
+      'Police : Système',
+    );
   });
 });

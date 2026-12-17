@@ -5,6 +5,26 @@ Versions before `2.0.0-beta.5` were development snapshots of the rewrite; the hi
 of the first engine (`@shinkofa/morphic-engine` 1.x) is summarised in
 [`docs/Changelog-v1-v2.md`](docs/Changelog-v1-v2.md).
 
+## Unreleased (engine, adapter)
+
+- **Fonts work at once**: the engine now loads Atkinson Hyperlegible and OpenDyslexic
+  itself, on demand (when chosen, or when a stored choice is restored), as lazy chunks
+  with `font-display: swap`. A host no longer needs any `@font-face`; before, a host
+  that forgot got the fallback of the stack (Comic Sans or Verdana). Nothing is added to
+  the start-up bundle (about +0.5 kB gzip); the two fonts weigh 35 kB and 237 kB gzip,
+  downloaded only if chosen. Fonts are licensed SIL OFL 1.1 (`fonts-licenses/`).
+- **« Site default » choice** (`'site'`) on theme, motion, contrast and font family: the
+  module removes every rule it owns on that axis and the host site renders as built.
+  `Système` / `Auto` keep following the visitor's system. While nothing is chosen, motion
+  and contrast still follow the system preferences; the font is left to the site.
+  Stored and restored on reload. New label keys: `fontFamily.site`, `theme.site`,
+  `motion.site`, `contrast.site`.
+- The font stack now reaches headings, buttons and form fields (not only `body`), and
+  Comic Sans is no longer a fallback.
+- Behaviour change: with no stored choice, `morphicInit()` sets no font family any more
+  (it used to force `system`). `setTheme`, `setMotion`, `setContrast`, `setFontFamily`
+  may return `'site'`.
+
 ## engine 2.0.0-beta.15 · adapter 2.0.0-beta.5 · wasm-core 2.0.0-alpha.1 — 2026-10-12
 
 - Documentation only: package READMEs aligned with the actual API, licences and

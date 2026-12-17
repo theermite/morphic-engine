@@ -14,7 +14,8 @@
       "!**/coverage",
       "!**/target",
       "!docs",
-      "!packages/engine/demo"
+      "!packages/engine/demo",
+      "!packages/engine/src/fonts"
     ]
   },
   "formatter": {
