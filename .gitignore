@@ -53,3 +53,6 @@ packages/wasm-core/pkg/
 
 # Scratch directory used by local tooling
 /tmp/
+
+# Python caches of the method hooks
+.claude/**/__pycache__/
